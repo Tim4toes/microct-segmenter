@@ -25,7 +25,7 @@ import numpy as np
 from PIL import Image
 from scipy.ndimage import maximum_filter
 
-from . import __version__
+from . import __version__, roi
 
 EXTENSIONS = {".bmp", ".png", ".tif", ".tiff", ".jpg", ".jpeg"}
 Progress = Callable[[int, int, str], None]
@@ -398,10 +398,17 @@ def runtime_info(session=None):
     return {"python": sys.version.split()[0], "packages": packages, "open_nninteractive_session": session}
 
 
-def export_masks(dataset, labels, settings=Correction(), mode="combined", progress=None, cancel=None, *, session=None):
+def export_masks(dataset, labels, settings=Correction(), mode="combined", progress=None, cancel=None, *, session=None, fullsize_selection=None, roi_thresholds=(0, 255)):
     validate_labels(dataset, labels)
     settings.validate()
     targets = _targets(labels, mode, progress, cancel)
+    fullsize = None
+    if fullsize_selection:
+        fullsize = inspect_dataset(fullsize_selection, progress, cancel)
+        roi.validate_pair(dataset, fullsize)
+        low, high = roi_thresholds
+        if not 0 <= low <= high <= 255:
+            raise ValidationError("ROI grey thresholds must be ordered values in 0–255.")
     final, staging = _new_paths(dataset, "masks")
     h, w = dataset.shape[1:]
     one_bmp_size = (((w * settings.bit_depth + 31) // 32) * 4 * h) + 1078
@@ -445,8 +452,20 @@ def export_masks(dataset, labels, settings=Correction(), mode="combined", progre
                                  "slices_touching_image_edge": edge_slices[n],
                                  "layers": [{"name": s.name, "ids": s.ids} for s in group]}
                                 for n, group in targets]}
+        if fullsize:
+            for name, _ in targets:
+                roi.export_roi_pair(staging / name, dataset, fullsize, roi_thresholds, progress, cancel)
+            manifest["roi"] = {"format": "ROI5", "target_folder": str(fullsize.directory),
+                               "target_first": fullsize.slices[0].name, "target_last": fullsize.slices[-1].name,
+                               "target_shape_zyx": fullsize.shape, "thresholds": roi_thresholds,
+                               "mapping": "2x XY pixel replication; resized section = (full section + 1) // 2"}
         (staging / "export.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
-        (staging / "CTAN_IMPORT.txt").write_text(CTAN_IMPORT, encoding="utf-8")
+        instructions = CTAN_IMPORT
+        if fullsize:
+            instructions = ("Load fullsize.roi on the original scan at native resolution, keeping original section "
+                            "numbers. Load resized.roi on the segmentation scan. Each ROI is beside its BMPs.\n\n"
+                            + CTAN_IMPORT)
+        (staging / "CTAN_IMPORT.txt").write_text(instructions, encoding="utf-8")
         checkpoint(cancel)
         (staging / "COMPLETE.txt").write_text("All BMP pixels, dimensions, bit depths and PPM verified.\n", encoding="utf-8")
         staging.rename(final)
