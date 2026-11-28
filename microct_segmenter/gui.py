@@ -248,6 +248,7 @@ class MicroCTWidget(QWidget):
         self._button(layout, "Preview current slice / alignment", self.preview)
         self._button(layout, "Save editable project", self.save)
         self._button(layout, "Export CTAn masks", self.export)
+        self._button(layout, "Export masks + resized and full-size ROIs…", self.export_roi)
         self.destination = QLabel("Masks and projects will be saved beside the source dataset folder.")
         self.destination.setWordWrap(True)
         self.destination.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
@@ -580,7 +581,34 @@ class MicroCTWidget(QWidget):
         sources = self.sources()
         Preview(self, sources, self.correction()).exec()
 
-    def export(self):
+    def export_roi(self):
+        self._require_dataset()
+        target, _ = QFileDialog.getOpenFileName(
+            self, "Choose one original-resolution slice in the matching dataset2 subset",
+            str(self.dataset.directory.parent), "CT slices (*.bmp *.png *.tif *.tiff)")
+        if not target:
+            return
+        dialog = QDialog(self)
+        dialog.setWindowTitle("Export CTAn ROIs")
+        form = QFormLayout(dialog)
+        form.addRow(QLabel(f"Resized scan: {self.dataset.directory.name}\nFull-size subset: {Path(target).parent.name}"))
+        form.addRow(QLabel("Use the same specimen and field of view, with CTAn’s 2× resize\n"
+                           "and original slice numbering. Both ROIs will be saved beside the masks."))
+        low, high = QSpinBox(), QSpinBox()
+        for spin, value in ((low, 0), (high, 255)):
+            spin.setRange(0, 255)
+            spin.setValue(value)
+        form.addRow("Stored lower grey threshold:", low)
+        form.addRow("Stored upper grey threshold:", high)
+        form.addRow(QLabel("CTAn may restore these analysis settings when opening an ROI."))
+        buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
+        buttons.accepted.connect(dialog.accept)
+        buttons.rejected.connect(dialog.reject)
+        form.addRow(buttons)
+        if dialog.exec():
+            self.export(target, (low.value(), high.value()))
+
+    def export(self, fullsize_selection=None, roi_thresholds=(0, 255)):
         sources, settings, dataset = self.sources(), self.correction(), self.dataset
         mode = self.mode.currentData()
         session = self.session_info()
@@ -588,11 +616,16 @@ class MicroCTWidget(QWidget):
         def done(folder):
             self.last_output = folder
             self.status.setText(f"Export complete.\n{folder}")
+            if fullsize_selection:
+                QMessageBox.information(self, "Masks and ROIs exported",
+                                        f"Saved masks, resized.roi and fullsize.roi in:\n{folder}")
+                return
             QMessageBox.information(self, "Masks exported", f"Verified BMP masks saved to:\n{folder}\n\n"
                                     "Use CTAN_IMPORT.txt for the import steps. Save an editable project "
                                     "as well if you want to resume this segmentation.")
 
-        self._run_job("Exporting CTAn masks…", lambda p, c: export_masks(dataset, sources, settings, mode, p, c, session=session), done)
+        self._run_job("Exporting CTAn masks…", lambda p, c: export_masks(dataset, sources, settings, mode, p, c, session=session,
+            fullsize_selection=fullsize_selection, roi_thresholds=roi_thresholds), done)
 
     def save(self, after=None):
         sources, settings, dataset = self.sources(all_layers=True), self.correction(), self.dataset
