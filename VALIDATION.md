@@ -1,5 +1,9 @@
 # MicroCT Segmenter validation
 
+## Version 1.3.0
+
+ROI5 image-region validation used one CTAn-generated pair covering 566 resized and 1,131 original sections, plus a non-empty 1-bit BMP from the same segmentation. Binary comparison distinguishes agreement with CTAn's resized-to-full-size mapping from pixel differences introduced before or during saving the resized ROI. Automated tests cover absolute numbering, odd/even endpoints, offset corrections, empty planes, disconnected pixels, holes and incompatible target grids. Native Windows execution and loading a newly generated mask-derived ROI in CTAn remain field checks.
+
 ## Version 1.2.1
 
 On Linux, 63 tests passed and the optional nnInteractive plugin test was skipped because the plugin was absent. Tests confirmed that the lock persists, export stays available, and project and dataset settings still load while the controls are locked. A native wheel test on the virtual X display scrolled the panel over all five mask coverage controls and the export mode selector without changing their values, with the lock on and off.
@@ -33,3 +37,5 @@ A separate stack test used mixed-case BMP extensions, padded numbering, rectangu
 ### What remains hardware-dependent
 
 Native Windows installation, Windows application-control policy, CUDA predictions on the lab GPUs, work on a 16 GB workstation at full dataset size, and import into CTAn have not been exercised here. The release has no Authenticode signature. Model selection and model weights are managed by nnInteractive. Existing checkpoint folders can be selected in the plugin.
+
+The complete ROI5 masks decoded from the resized CTAn reference were re-encoded on both grids. Both outputs matched their CTAn files byte-for-byte, including blank sections and headers with thresholds 60–255. The full-size file contained sections 972–2102 (1,131). An independent check using the actual exported BMP at resized section 590 confirmed identical pixels in the new resized ROI and exact 2×2 copies at full sections 1179 and 1180. On that slice the supplied CTAn-resaved ROI differed from the supplied BMP at 344 pixels. The cause of this earlier difference is undetermined. The test suite passed 68 tests with one optional nnInteractive integration test skipped.

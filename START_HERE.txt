@@ -1,4 +1,4 @@
-MicroCT Segmenter 1.2.1 for Windows x64
+MicroCT Segmenter 1.3.0 for Windows x64
 
 1. Extract the ZIP and double-click Start_MicroCT.bat. Accept setup.
    The first setup downloads 3.8 GB. Allow about 15 GB free on your Windows
@@ -18,3 +18,5 @@ MicroCT Segmenter 1.2.1 for Windows x64
 Normal setup runs under your Windows account. Local AI needs a compatible
 NVIDIA GPU and driver. The included README.md covers large datasets, CTAn
 import, offline use after setup and release updates.
+
+For CTAn 2x resized subsets, use Export masks + resized and full-size ROIs and select a slice in the matching full-resolution subset. Load fullsize.roi with the original scan.

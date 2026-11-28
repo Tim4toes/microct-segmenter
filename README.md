@@ -4,7 +4,7 @@ Open a reconstructed image series in napari, use nnInteractive to segment bones,
 
 ## Install and open
 
-Download `MicroCT_Segmenter_v1.2.1_Windows_x64.zip` from [Releases](https://github.com/Tim4toes/microct-segmenter/releases).
+Download `MicroCT_Segmenter_v1.3.0_Windows_x64.zip` from [Releases](https://github.com/Tim4toes/microct-segmenter/releases).
 
 1. Extract the release ZIP on a 64-bit Windows 10 or 11 PC. Double-click **Start_MicroCT.bat** in the extracted folder and accept **Install** when prompted. The installer runs as the current Windows user. Python is included. The first setup downloads the locked Windows packages, checks their SHA-256 hashes, then tests the installed environment.
 2. Watch the console for download and installation progress. On a fresh installation the packages total 3.78 GB. Updates reuse the packages already downloaded by setup. Allow approximately 15 GB free on the Windows profile drive for setup. Model weights, dataset caches and editable projects need additional space. Interrupted transfers can resume on the next launch.
@@ -29,6 +29,14 @@ A **1-bit BMP** mask is uncompressed, with black background and white foreground
 - **Save preset…** adds the current values as a named entry in the **Preset** menu. Enter an existing name to replace that preset after confirmation.
 - **Lock mask coverage** prevents editing the preset, shifts, dilation and BMP format. The lock stays on until you clear it, including after you restart the app. The mouse wheel scrolls the panel over these controls even with the lock off.
 - Reopening an editable project restores the coverage values saved with the project. Select **Saved default** or a named preset to apply it to the open project.
+
+## Export native CTAn ROI files for a 2× resized subset
+
+After segmenting dataset3, select **Export masks + resized and full-size ROIs…**. Pick one numbered image from its matching full-resolution subset (dataset2). Both scans must have the same XY field of view, orientation and specimen, including the original section numbering produced by the CTAn 2× resize. The exporter checks both XY dimensions, the pixel calibration and the start and end of the section range. It reads dataset2 image headers only. Select the correct specimen yourself when acquisition geometry is shared between specimens.
+
+The existing export modes produce verified BMP masks on dataset3's grid and one pair of ROI5 files per combined mask, layer or label ID. Load **fullsize.roi** with dataset1 at its original resolution and section numbering. Use **resized.roi** for checking dataset3. Both files sit alongside the corresponding BMPs. Select the grey thresholds you want stored for CTAn analysis (defaults 0–255). These fields leave the mask geometry unchanged. Mask coverage corrections are applied once, in dataset3 pixels.
+
+The full-size ROI stores explicit regions for the dataset2 sections using 2×2 replication in each plane and resized section `(original_section + 1) // 2` within the selected bounds. Empty sections are retained. This reproduces the observed CTAn mask transfer for this workflow. Upscaling retains the segmentation resolution of dataset3. Scans that were resliced, cropped differently, or renumbered require a different mapping. Check both end slices and one thin region when first using a new acquisition workflow.
 
 ## CTAn
 
