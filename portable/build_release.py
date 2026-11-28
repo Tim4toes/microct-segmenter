@@ -21,7 +21,7 @@ SOURCE = HERE.parent
 PYTHON_TARBALL = "cpython-3.12.16+20261124-x86_64-pc-windows-msvc-install_only_stripped.tar.gz"
 PYTHON_SHA = "96694b50dcfde13d56e40346ddaa552a9cd650290e9b933cecf83c1d82226960"
 SOURCE_FILES = ["pyproject.toml", "launch_microct.py", "README.md", "LICENSE", "START_HERE.txt", "Start_MicroCT.bat",
-                "microct_segmenter/__init__.py", "microct_segmenter/core.py", "microct_segmenter/gui.py",
+                "microct_segmenter/__init__.py", "microct_segmenter/core.py", "microct_segmenter/roi.py", "tests/test_roi.py", "microct_segmenter/gui.py",
                 "microct_segmenter/napari.yaml", "tests/test_core.py", "tests/test_gui.py", "tests/test_launcher.py",
                 "portable/build_release.py", "portable/manage.py", "portable/runtime_check.py",
                 "portable/windows-wheels.lock", "portable/bootstrap/main.go", "portable/bootstrap/dialog_windows.go",
